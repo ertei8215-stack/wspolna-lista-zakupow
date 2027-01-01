@@ -79,6 +79,24 @@
   .row button{border:0;background:var(--green);color:#fff;border-radius:12px;font-weight:700;padding:0 16px;cursor:pointer}
   .close{width:100%;border:0;background:#e3e8e2;color:var(--text);border-radius:14px;padding:14px;font-size:16px;font-weight:600;cursor:pointer}
   .banner{background:#fff8e1;color:#6b5300;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+  .photo-btn{border:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:17px;cursor:pointer;flex:none}
+  .photo-btn:active{filter:brightness(.95)}
+  .scanner{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));z-index:4;display:none;box-shadow:0 -8px 24px rgba(20,40,30,.12)}
+  .scanner.open{display:block}
+  .scanner h3{margin:0 0 4px;font-size:17px}
+  .scanner img{width:100%;max-height:160px;object-fit:cover;border-radius:12px;margin:8px 0;display:block}
+  .scanner .srow{display:flex;gap:8px;align-items:center;margin:6px 0}
+  .scanner .srow label{font-size:13px;color:var(--muted);width:78px;flex:none}
+  .scanner .srow input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;background:#fff;outline:0}
+  .scanner .srow input:focus{border-color:var(--green)}
+  .scanner .notes{font-size:12px;color:var(--muted);margin:8px 0 2px;word-break:break-word;max-height:52px;overflow:auto}
+  .scanner .actions{display:flex;gap:8px;margin-top:10px}
+  .scanner .actions button{flex:1;border:0;border-radius:12px;padding:12px;font-size:15px;font-weight:700;cursor:pointer}
+  .scanner .actions .primary{background:var(--green);color:#fff}
+  .scanner .actions .ghost{background:#e3e8e2;color:var(--text)}
+  .scanner .status{font-size:13px;color:var(--muted);margin-top:4px}
+  .spinner{display:inline-block;width:12px;height:12px;border:2px solid #ccd8d0;border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:4px}
+  @keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -96,6 +114,8 @@
   </div>
   <main id="main"></main>
   <div class="addbar" id="addbar"></div>
+  <div class="scanner" id="scanner"></div>
+  <input id="photoInput" type="file" accept="image/*" capture="environment" style="display:none">
   <div class="toast" id="toast"></div>
   <div class="sheet-bg" id="whoSheet">
     <div class="sheet" role="dialog" aria-modal="true" aria-label="Wybierz osobę">
@@ -111,11 +131,12 @@
   </div>
 </div>
 
-<!-- Supabase JS z CDN (bez instalacji) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SUPABASE_URL = 'TWOJ_PLIK_URL';
 const SUPABASE_KEY = 'TWOJA_PUBLISHABLE_KEY';
+const GEMINI_KEY = '';
+const GEMINI_MODEL = 'gemini-2.0-flash';
 const COLORS = ['#2f7d4f','#d97706','#2563eb','#db2777','#7c3aed','#0891b2','#b45309','#be123c'];
 const KEY_ME = 'lista_zakupow_me_v1';
 const KEY_PEOPLE = 'lista_zakupow_people_v1';
@@ -203,28 +224,44 @@ function fridgeHtml(){
       </div>
       <button class="del" data-del="${i.id}" data-kind="fridge" aria-label="Zjedzone / usuń">×</button>
     </li>`; }).join('')}</ul>` : `<div class="empty">Lodówka jest pusta – dopisz, co tam włożyliście 🧊</div>`) + `</div>`;
+  h += `<div class="sec-title">Jak to działa <span></span></div>`;
+  h += `<div class="card"><div class="empty" style="padding:16px;text-align:left">Dodawaj produkty, które ktoś włożył do lodówki (opcjonalnie z datą ważności). Będziecie widzieć, co jest w środku i kto co włożył. Kliknij ×, gdy coś zostanie zjedzone.</div></div>`;
   return h;
 }
 function renderAddbar(){
   const bar = document.getElementById('addbar');
   if(tab === 'shop'){
-    bar.innerHTML = `<form id="addForm" autocomplete="off"><div class="inputs">
+    bar.innerHTML = `<form id="addForm" autocomplete="off">
+      <div class="inputs">
         <input id="nameInput" type="text" placeholder="Dodaj produkt…" enterkeyhint="done" maxlength="80" aria-label="Nazwa produktu">
-        <input id="qtyInput" type="number" value="1" min="1" max="99" inputmode="numeric" aria-label="Ilość"></div>
-      <button class="addbtn" type="submit">Dodaj</button></form>`;
-    document.getElementById('addForm').addEventListener('submit', e=>{ e.preventDefault();
+        <input id="qtyInput" type="number" value="1" min="1" max="99" inputmode="numeric" aria-label="Ilość">
+      </div>
+      <button class="photo-btn" type="button" id="photoBtn" title="Ze zdjęcia">📷</button>
+      <button class="addbtn" type="submit">Dodaj</button>
+    </form>`;
+    document.getElementById('addForm').addEventListener('submit', e=>{
+      e.preventDefault();
       const n = document.getElementById('nameInput'), q = document.getElementById('qtyInput');
-      addShop(n.value, q.value); n.value=''; q.value=1; n.focus(); });
+      addShop(n.value, q.value); n.value=''; q.value=1; n.focus();
+    });
   } else {
-    bar.innerHTML = `<form id="addForm" autocomplete="off"><div class="inputs">
+    bar.innerHTML = `<form id="addForm" autocomplete="off">
+      <div class="inputs">
         <input id="nameInput" type="text" placeholder="Co włożyć do lodówki…" enterkeyhint="done" maxlength="80" aria-label="Nazwa produktu">
         <input id="qtyInput" type="number" value="1" min="1" max="99" inputmode="numeric" aria-label="Ilość">
-        <input id="expInput" type="date" aria-label="Data ważności"></div>
-      <button class="addbtn" type="submit">Dodaj</button></form>`;
-    document.getElementById('addForm').addEventListener('submit', e=>{ e.preventDefault();
+        <input id="expInput" type="date" aria-label="Data ważności">
+      </div>
+      <button class="photo-btn" type="button" id="photoBtn" title="Ze zdjęcia">📷</button>
+      <button class="addbtn" type="submit">Dodaj</button>
+    </form>`;
+    document.getElementById('addForm').addEventListener('submit', e=>{
+      e.preventDefault();
       const n = document.getElementById('nameInput'), q = document.getElementById('qtyInput'), x = document.getElementById('expInput');
-      addFridge(n.value, q.value, x.value); n.value=''; q.value=1; x.value=''; n.focus(); });
+      addFridge(n.value, q.value, x.value); n.value=''; q.value=1; x.value=''; n.focus();
+    });
   }
+  const pb = document.getElementById('photoBtn');
+  if(pb) pb.onclick = ()=>document.getElementById('photoInput').click();
 }
 async function dbInsert(table, row){ if(!sb) return; const { error } = await sb.from(table).insert(row); if(error){ console.error(error); toast('Błąd zapisu: ' + error.message); } }
 async function dbUpdate(table, id, patch){ if(!sb) return; const { error } = await sb.from(table).update(patch).eq('id', id); if(error) console.error(error); }
