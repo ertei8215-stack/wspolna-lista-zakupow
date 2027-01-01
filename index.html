@@ -1,1 +1,312 @@
-PLACEHOLDER_INDEX
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f7d4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Zakupy">
+<title>Wspólna lista zakupów</title>
+<style>
+  :root{--bg:#f4f6f3;--card:#ffffff;--text:#1b2620;--muted:#6b7a70;--green:#2f7d4f;--green-soft:#e4f2e9;--line:#e3e8e2;--danger:#c0392b;--shadow:0 1px 2px rgba(20,40,30,.06), 0 6px 18px rgba(20,40,30,.06)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);font-size:17px;line-height:1.35;display:flex;justify-content:center}
+  .app{width:100%;max-width:520px;height:100dvh;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+  header{padding:calc(14px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;background:var(--bg);position:sticky;top:0;z-index:2}
+  header h1{font-size:22px;margin:0;flex:1;letter-spacing:-.01em}
+  .who{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px 6px 8px;font-size:14px;color:var(--muted);cursor:pointer}
+  .dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;flex:none}
+  .online{width:8px;height:8px;border-radius:50%;background:#2f7d4f;flex:none}
+  .online.off{background:#c9a227}
+  main{flex:1;overflow-y:auto;padding:0 16px 140px;-webkit-overflow-scrolling:touch}
+  .card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);margin:0 0 14px;overflow:hidden}
+  .sec-title{display:flex;align-items:baseline;justify-content:space-between;padding:14px 16px 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+  .sec-title span{font-weight:600;text-transform:none;letter-spacing:0}
+  ul{list-style:none;margin:0;padding:0}
+  li.item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}
+  li.item:first-child{border-top:0}
+  .check{width:30px;height:30px;border-radius:50%;border:2px solid #bcc8c0;background:#fff;display:grid;place-items:center;flex:none;cursor:pointer;transition:.15s}
+  .check.on{background:var(--green);border-color:var(--green)}
+  .check svg{opacity:0;width:16px;height:16px;transition:.15s}
+  .check.on svg{opacity:1}
+  .txt{flex:1;min-width:0}
+  .txt .name{font-size:17px;word-break:break-word}
+  .done .txt .name{color:var(--muted);text-decoration:line-through}
+  .meta{font-size:13px;color:var(--muted);margin-top:2px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .qty{background:var(--green-soft);color:var(--green);border-radius:8px;padding:1px 7px;font-weight:700;font-size:13px}
+  .badge{display:inline-flex;align-items:center;gap:5px}
+  .badge .dot{width:18px;height:18px;font-size:10px}
+  .del{border:0;background:transparent;color:#c3ccc6;font-size:22px;line-height:1;padding:6px 4px;cursor:pointer}
+  .del:active{color:var(--danger)}
+  .empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:15px}
+  .addbar{position:absolute;left:0;right:0;bottom:0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top, var(--bg) 70%, rgba(244,246,243,0));display:flex;gap:8px;align-items:center;z-index:3}
+  .addbar form{flex:1;display:flex;gap:8px;background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:6px;align-items:center}
+  .addbar input[type=text]{flex:1;border:0;outline:0;font-size:17px;padding:10px 10px;background:transparent;min-width:0}
+  .addbar input[type=number]{width:54px;border:0;outline:0;font-size:16px;text-align:center;background:var(--bg);border-radius:10px;padding:8px 2px}
+  .addbtn{border:0;background:var(--green);color:#fff;font-weight:700;font-size:15px;border-radius:12px;padding:11px 14px;cursor:pointer}
+  .addbtn:active{filter:brightness(.93)}
+  .clear{margin:0 16px 14px;width:calc(100% - 32px);border:0;background:transparent;color:var(--muted);font-size:14px;padding:12px;cursor:pointer;text-decoration:underline}
+  .toast{position:absolute;left:50%;bottom:96px;transform:translate(-50%, 20px);background:#1b2620;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis;z-index:6}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .sheet-bg{position:absolute;inset:0;background:rgba(15,25,20,.4);display:none;align-items:flex-end;z-index:5}
+  .sheet-bg.open{display:flex}
+  .sheet{background:var(--bg);width:100%;border-radius:22px 22px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));max-height:85%;overflow:auto;animation:up .2s ease}
+  @keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+  .sheet h2{margin:0 0 4px;font-size:19px}
+  .sheet p{margin:0 0 14px;color:var(--muted);font-size:14px}
+  .people{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+  .person{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:12px 14px;cursor:pointer;border:2px solid transparent}
+  .person.me{border-color:var(--green)}
+  .person .dot{width:34px;height:34px;font-size:15px}
+  .person .n{flex:1;font-weight:600}
+  .person .tag{font-size:12px;color:var(--green);font-weight:700}
+  .row{display:flex;gap:8px;margin-bottom:14px}
+  .row input{flex:1;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;background:#fff;outline:0;min-width:0}
+  .row input:focus{border-color:var(--green)}
+  .row button{border:0;background:var(--green);color:#fff;border-radius:12px;font-weight:700;padding:0 16px;cursor:pointer}
+  .close{width:100%;border:0;background:#e3e8e2;color:var(--text);border-radius:14px;padding:14px;font-size:16px;font-weight:600;cursor:pointer}
+  .hint{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+  .banner{background:#fff8e1;color:#6b5300;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🛒 Zakupy</h1>
+    <span class="online" id="onlineDot" title="Połączenie"></span>
+    <button class="who" id="whoBtn" aria-label="Kim jesteś">
+      <span class="dot" id="whoDot"></span><span id="whoName">Ja</span>
+    </button>
+  </header>
+  <main id="main"></main>
+  <div class="addbar">
+    <form id="addForm" autocomplete="off">
+      <input id="nameInput" type="text" placeholder="Dodaj produkt…" enterkeyhint="done" maxlength="80" aria-label="Nazwa produktu">
+      <input id="qtyInput" type="number" value="1" min="1" max="99" inputmode="numeric" aria-label="Ilość">
+      <button class="addbtn" type="submit">Dodaj</button>
+    </form>
+  </div>
+  <div class="toast" id="toast"></div>
+  <div class="sheet-bg" id="whoSheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Wybierz osobę">
+      <h2>Kto dodaje?</h2>
+      <p>Wybierz osobę, żeby lista pokazywała, kto co dodał.</p>
+      <div class="people" id="peopleList"></div>
+      <div class="row">
+        <input id="newName" type="text" placeholder="Dodaj nową osobę…" maxlength="24" enterkeyhint="done">
+        <button id="newNameBtn" type="button">Dodaj</button>
+      </div>
+      <button class="close" id="whoClose" type="button">Gotowe</button>
+    </div>
+  </div>
+</div>
+
+<!-- Supabase JS z CDN (bez instalacji) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/* ====== KONFIGURACJA ======
+   Wpisz tu dane swojego projektu Supabase (Settings → API):
+   - Project URL  → np. https://xxxxx.supabase.co
+   - Publishable key (lub stary anon key) → sb_publishable_... / eyJ...
+   Te dwa pola SĄ publiczne — tak ma być, bezpieczeństwo zapewnia Row Level Security.
+   Instrukcja: README.md → "Konfiguracja (5 minut)" */
+const SUPABASE_URL = 'TWOJ_PLIK_URL';   // <-- podmień
+const SUPABASE_KEY = 'TWOJA_PUBLISHABLE_KEY'; // <-- podmień
+
+const COLORS = ['#2f7d4f','#d97706','#2563eb','#db2777','#7c3aed','#0891b2','#b45309','#be123c'];
+const KEY_ME = 'lista_zakupow_me_v1';
+const KEY_PEOPLE = 'lista_zakupow_people_v1';
+
+let items = [];
+let people = [];
+let meId = localStorage.getItem(KEY_ME) || '';
+let connected = false;
+let sb = null;
+
+try{ people = JSON.parse(localStorage.getItem(KEY_PEOPLE) || '[]'); }catch(e){ people = []; }
+function saveLocal(){ localStorage.setItem(KEY_PEOPLE, JSON.stringify(people)); localStorage.setItem(KEY_ME, meId); }
+
+function uid(){ return Math.random().toString(36).slice(2,10) + Date.now().toString(36); }
+function person(id){ return people.find(p=>p.id===id); }
+function me(){ return person(meId) || people[0]; }
+function initials(n){ return (n||'?').trim().slice(0,2).toUpperCase(); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function timeAgo(t){
+  const d = Math.max(0, Date.now()-t);
+  if(d < 60000) return 'teraz';
+  if(d < 3600000) return Math.floor(d/60000)+' min temu';
+  if(d < 86400000) return Math.floor(d/3600000)+' godz. temu';
+  return new Date(t).toLocaleDateString('pl-PL');
+}
+function plural(n,a,b,c){ n=Math.abs(n); if(n===1) return a; const d=n%10, h=n%100;
+  if(d>=2&&d<=4&&!(h>=12&&h<=14)) return b; return c; }
+
+const main = document.getElementById('main');
+
+function render(){
+  const todo = items.filter(i=>!i.done).sort((a,b)=>b.at-a.at);
+  const done = items.filter(i=> i.done).sort((a,b)=>b.at-a.at);
+  let h = '';
+  if(!connected && SUPABASE_URL.startsWith('TWOJ')){
+    h += `<div class="banner">To wersja bez podłączonej bazy — lista zapisuje się tylko na tym telefonie. Wypełnij <b>SUPABASE_URL</b> i <b>SUPABASE_KEY</b> na górze pliku index.html, żeby wszyscy widzieli tę samą listę.</div>`;
+  }
+  h += `<div class="sec-title">Do kupienia <span>${todo.length} ${plural(todo.length,'sztuka','pozycje','pozycji')}</span></div>`;
+  h += `<div class="card">` + (todo.length ? `<ul>${todo.map(row).join('')}</ul>`
+      : `<div class="empty">Lista jest pusta – dodaj pierwszy produkt 👇</div>`) + `</div>`;
+  if(done.length){
+    h += `<div class="sec-title">Kupione <span>${done.length}</span></div>`;
+    h += `<div class="card"><ul>${done.map(row).join('')}</ul></div>`;
+    h += `<button class="clear" id="clearDone" type="button">Usuń kupione (${done.length})</button>`;
+  }
+  main.innerHTML = h;
+
+  const m = me();
+  if(m){ document.getElementById('whoName').textContent = m.name;
+    document.getElementById('whoDot').textContent = initials(m.name);
+    document.getElementById('whoDot').style.background = m.color; }
+  document.getElementById('onlineDot').classList.toggle('off', !connected);
+
+  main.querySelectorAll('[data-toggle]').forEach(el=>el.onclick = ()=>toggle(el.dataset.toggle));
+  main.querySelectorAll('[data-del]').forEach(el=>el.onclick = ()=>remove(el.dataset.del));
+  const cd = document.getElementById('clearDone');
+  if(cd) cd.onclick = clearDone;
+}
+function row(it){
+  const p = person(it.by);
+  const name = p ? p.name : (it.by_name || '?');
+  const color = p ? p.color : '#999';
+  return `<li class="item ${it.done?'done':''}">
+    <button class="check ${it.done?'on':''}" data-toggle="${it.id}" aria-label="Oznacz jako ${it.done?'do kupienia':'kupione'}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>
+    </button>
+    <div class="txt">
+      <div class="name">${esc(it.name)} ${it.qty>1?`<span class="qty">×${it.qty}</span>`:''}</div>
+      <div class="meta"><span class="badge"><span class="dot" style="background:${color}">${initials(name)}</span>${esc(name)}</span> · ${timeAgo(it.at)}</div>
+    </div>
+    <button class="del" data-del="${it.id}" aria-label="Usuń">×</button>
+  </li>`;
+}
+
+async function dbInsert(row){
+  if(!sb) return;
+  const { error } = await sb.from('items').insert(row);
+  if(error) { console.error(error); toast('Błąd zapisu: ' + error.message); }
+}
+async function dbUpdate(id, patch){
+  if(!sb) return;
+  const { error } = await sb.from('items').update(patch).eq('id', id);
+  if(error) console.error(error);
+}
+async function dbDelete(id){
+  if(!sb) return;
+  const { error } = await sb.from('items').delete().eq('id', id);
+  if(error) console.error(error);
+}
+
+function addItem(name, qty){
+  name = (name||'').trim(); if(!name) return;
+  qty = Math.max(1, Math.min(99, parseInt(qty,10)||1));
+  const m = me(); if(!m){ openWho(); return; }
+  const row = { id: uid(), name, qty, done:false, by:m.id, by_name:m.name, at:Date.now() };
+  items.push(row); render(); toast(`${name} dodano`);
+  dbInsert(row);
+}
+function toggle(id){
+  const it = items.find(i=>i.id===id); if(!it) return;
+  it.done = !it.done; it.at = Date.now(); render();
+  dbUpdate(id, { done: it.done, at: it.at });
+}
+function remove(id){
+  items = items.filter(i=>i.id!==id); render();
+  dbDelete(id);
+}
+function clearDone(){
+  const gone = items.filter(i=>i.done);
+  items = items.filter(i=>!i.done); render(); toast(`Usunięto ${gone.length}`);
+  gone.forEach(i=>dbDelete(i.id));
+}
+let toastT;
+function toast(msg){
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), 1600);
+}
+
+document.getElementById('addForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const n = document.getElementById('nameInput'); const q = document.getElementById('qtyInput');
+  addItem(n.value, q.value); n.value=''; q.value=1; n.focus();
+});
+
+const sheet = document.getElementById('whoSheet');
+function renderPeople(){
+  const list = document.getElementById('peopleList');
+  list.innerHTML = people.map(p=>`
+    <div class="person ${p.id===meId?'me':''}" data-pick="${p.id}">
+      <span class="dot" style="background:${p.color}">${initials(p.name)}</span>
+      <span class="n">${esc(p.name)}</span>
+      ${p.id===meId?'<span class="tag">to Ty</span>':''}
+    </div>`).join('');
+  list.querySelectorAll('[data-pick]').forEach(el=>el.onclick = ()=>{
+    meId = el.dataset.pick; saveLocal(); renderPeople(); render(); toast(`Jesteś ${person(meId).name}`);
+  });
+}
+function openWho(){ renderPeople(); sheet.classList.add('open'); }
+document.getElementById('whoBtn').onclick = openWho;
+document.getElementById('whoClose').onclick = ()=>sheet.classList.remove('open');
+sheet.addEventListener('click', e=>{ if(e.target===sheet) sheet.classList.remove('open'); });
+document.getElementById('newNameBtn').onclick = addPerson;
+document.getElementById('newName').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); addPerson(); }});
+function addPerson(){
+  const inp = document.getElementById('newName');
+  const name = inp.value.trim().slice(0,24); if(!name) return;
+  const p = { id: uid(), name, color: COLORS[people.length % COLORS.length] };
+  people.push(p); meId = p.id; inp.value=''; saveLocal(); renderPeople(); render(); toast(`Dodano ${name}`);
+}
+
+function boot(){
+  const configured = SUPABASE_URL && !SUPABASE_URL.startsWith('TWOJ') && SUPABASE_KEY && !SUPABASE_KEY.startsWith('TWOJA');
+  if(configured && window.supabase){
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    startRealtime();
+  } else {
+    render();
+  }
+}
+
+async function fetchAll(){
+  const { data, error } = await sb.from('items').select('*').order('at', { ascending:false });
+  if(error){ console.error(error); return; }
+  items = (data||[]).map(r=>({ id:r.id, name:r.name, qty:r.qty, done:r.done, by:r.by, by_name:r.by_name, at:r.at }));
+  render();
+}
+
+function startRealtime(){
+  connected = true;
+  render();
+  fetchAll();
+  sb.channel('items-realtime')
+    .on('postgres_changes', { event:'*', schema:'public', table:'items' }, payload=>{
+      if(payload.eventType === 'INSERT'){
+        const r = payload.new;
+        if(!items.some(i=>i.id===r.id)) items.push({ id:r.id, name:r.name, qty:r.qty, done:r.done, by:r.by, by_name:r.by_name, at:r.at });
+      } else if(payload.eventType === 'UPDATE'){
+        const r = payload.new;
+        const idx = items.findIndex(i=>i.id===r.id);
+        if(idx>=0) items[idx] = { id:r.id, name:r.name, qty:r.qty, done:r.done, by:r.by, by_name:r.by_name, at:r.at };
+      } else if(payload.eventType === 'DELETE'){
+        items = items.filter(i=>i.id !== payload.old.id);
+      }
+      render();
+    })
+    .subscribe();
+  window.addEventListener('online', ()=>{ connected=true; render(); fetchAll(); });
+  window.addEventListener('offline', ()=>{ connected=false; render(); });
+  if(!navigator.onLine){ connected=false; render(); }
+}
+
+boot();
+</script>
+</body>
+</html>
